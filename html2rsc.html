@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PureLight IDE — Multi-Language Editor, Compiler & HTML Converter</title>
+  <style>
+    :root {
+      --bg-app: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --error: #dc2626;
+      --error-soft: #fef2f2;
+      --warning: #d97706;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, Monaco, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Toolbar */
+    header {
+      height: 56px;
+      background: var(--bg-app);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    select, button {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-app);
+      color: var(--text-main);
+      height: 34px;
+      padding: 0 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    select:hover, button:hover {
+      background: var(--bg-hover);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      padding: 0 14px;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.active-toggle {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 0;
+      background: var(--bg-app);
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--bg-app);
+    }
+
+    .pane-left {
+      border-right: 1px solid var(--border);
+    }
+
+    .pane-header {
+      height: 40px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      height: 100%;
+      align-items: center;
+    }
+
+    .tab-btn {
+      height: 28px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0 10px;
+      border-radius: 5px;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-app);
+      border-color: var(--border);
+      color: var(--text-main);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    /* Code Editor with Line Numbers */
+    .editor-container {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .line-numbers {
+      width: 48px;
+      padding: 14px 8px 14px 0;
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      color: #94a3b8;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.6;
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    textarea.code-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 14px 16px;
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.6;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    /* Output Panels */
+    .output-body {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .output-view {
+      display: none;
+      flex: 1;
+      overflow: auto;
+      background: #ffffff;
+    }
+
+    .output-view.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    iframe#previewFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+    }
+
+    .console-box {
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      background: #ffffff;
+      flex: 1;
+      overflow: auto;
+    }
+
+    .log-entry {
+      padding: 6px 10px;
+      border-radius: 5px;
+      margin-bottom: 6px;
+      border-left: 3px solid var(--border-strong);
+      background: var(--bg-subtle);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .log-entry.info { border-left-color: var(--accent); background: var(--accent-soft); }
+    .log-entry.success { border-left-color: var(--success); background: var(--success-soft); color: #166534; }
+    .log-entry.error { border-left-color: var(--error); background: var(--error-soft); color: #991b1b; }
+    .log-entry.warn { border-left-color: var(--warning); background: #fffbeb; color: #92400e; }
+
+    pre.compiled-code {
+      margin: 0;
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      background: #ffffff;
+      color: var(--text-main);
+      white-space: pre-wrap;
+      word-break: break-word;
+      flex: 1;
+      overflow: auto;
+    }
+
+    /* Converter to HTML Panel */
+    .converter-panel {
+      display: none;
+      border-top: 1px solid var(--border);
+      background: var(--bg-subtle);
+      padding: 14px 16px;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 46vh;
+      overflow: auto;
+    }
+
+    .converter-panel.open {
+      display: flex;
+    }
+
+    .converter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      min-height: 170px;
+    }
+
+    .converter-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .converter-box textarea {
+      width: 100%;
+      height: 150px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: #ffffff;
+      color: var(--text-main);
+      resize: vertical;
+      outline: none;
+    }
+
+    /* Status Bar */
+    footer {
+      height: 28px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 1fr;
+      }
+      .pane-left {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .converter-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-badge">&lt;/&gt;</div>
+      <span>PureLight IDE</span>
+    </div>
+
+    <div class="toolbar-controls">
+      <label for="langSelect" style="font-size:12px;color:var(--text-muted);font-weight:600;">Language:</label>
+      <select id="langSelect" title="Select Language">
+        <option value="html">HTML5</option>
+        <option value="javascript">JavaScript (ES6)</option>
+        <option value="typescript">TypeScript-Lite (Compiled)</option>
+        <option value="css">CSS3</option>
+        <option value="markdown">Markdown</option>
+      </select>
+
+      <select id="exampleSelect" title="Load Code Example">
+        <option value="">Load Example...</option>
+        <option value="html-card">HTML: Interactive Profile Card</option>
+        <option value="html-canvas">HTML: Animated SVG &amp; Layout</option>
+        <option value="js-algo">JavaScript: Fibonacci &amp; Array Stats</option>
+        <option value="ts-compiled">TypeScript-Lite: Typed Compiler Demo</option>
+        <option value="css-grid">CSS: Responsive Card Grid</option>
+        <option value="md-docs">Markdown: API Documentation</option>
+      </select>
+
+      <button id="toggleConverterBtn" type="button">HTML Converter</button>
+      <button id="downloadBtn" type="button">Download</button>
+      <button id="clearBtn" type="button">Clear</button>
+      <button id="runBtn" class="primary" type="button">Compile &amp; Run ▶</button>
+    </div>
+  </header>
+
+  <!-- Main IDE Workspace -->
+  <main class="workspace">
+    <!-- Left Pane: White-Background Code Editor -->
+    <section class="pane pane-left">
+      <div class="pane-header">
+        <span id="editorFileLabel">index.html</span>
+        <span id="cursorStats">Ln 1, Col 1</span>
+      </div>
+
+      <div class="editor-container">
+        <div class="line-numbers" id="lineNumbers">1</div>
+        <textarea id="codeEditor" class="code-input" spellcheck="false" placeholder="Write your code here..."></textarea>
+      </div>
+    </section>
+
+    <!-- Right Pane: Output Box & Compiler Inspector -->
+    <section class="pane">
+      <div class="pane-header">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="preview">Live Preview</button>
+          <button class="tab-btn" data-tab="console">Compiler &amp; Console</button>
+          <button class="tab-btn" data-tab="compiled">Compiled Output</button>
+        </div>
+        <span id="compileBadge" style="color:var(--success);">Ready</span>
+      </div>
+
+      <div class="output-body">
+        <div id="tab-preview" class="output-view active">
+          <iframe id="previewFrame" sandbox="allow-scripts" title="Live Output Preview"></iframe>
+        </div>
+
+        <div id="tab-console" class="output-view">
+          <div id="consoleOutput" class="console-box"></div>
+        </div>
+
+        <div id="tab-compiled" class="output-view">
+          <pre id="compiledOutput" class="compiled-code">// Compiled HTML or JavaScript output will appear here.</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Dedicated Converter to HTML Drawer -->
+  <section id="converterPanel" class="converter-panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <strong style="font-size:13px;">Converter to HTML</strong>
+        <select id="converterMode">
+          <option value="markdown">Markdown → HTML</option>
+          <option value="csv">CSV → HTML Table</option>
+          <option value="text">Plain Text → HTML Paragraphs</option>
+          <option value="code">Code Snippet → Styled &lt;pre&gt;&lt;code&gt; HTML</option>
+        </select>
+        <button id="convertNowBtn" class="primary" type="button" style="height:30px;">Convert</button>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button id="loadConvertedBtn" type="button" style="height:30px;">Send to Main Editor</button>
+        <button id="copyHtmlBtn" type="button" style="height:30px;">Copy HTML</button>
+        <button id="closeConverterBtn" type="button" style="height:30px;">Close</button>
+      </div>
+    </div>
+
+    <div class="converter-grid">
+      <div class="converter-box">
+        <span style="font-size:11.5px;font-weight:600;color:var(--text-muted);">Source Input</span>
+        <textarea id="converterInput" placeholder="Paste Markdown, CSV, plain text, or code..."># Welcome to PureLight Converter
+Convert **Markdown**, *CSV*, or plain text into clean **HTML** instantly.
+
+- Clean white-background UI
+- Built-in compiler &amp; runner
+- Export-ready HTML5</textarea>
+      </div>
+      <div class="converter-box">
+        <span style="font-size:11.5px;font-weight:600;color:var(--text-muted);">Generated HTML Output</span>
+        <textarea id="converterOutput" readonly placeholder="Converted HTML will appear here..."></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer Status Bar -->
+  <footer>
+    <div class="status-pill">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">IDE Ready — White Theme Active</span>
+    </div>
+    <div id="charStats">0 chars | 1 line</div>
+  </footer>
+
+  <script>
+    // ==============================
+    // Code Examples Repository
+    // ==============================
+    const EXAMPLES = {
+      "html-card": {
+        lang: "html",
+        code: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #ffffff;
+      color: #0f172a;
+      display: grid;
+      place-items: center;
+      min-height: 90vh;
+      margin: 0;
+    }
+    .card {
+      width: 320px;
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    button {
+      margin-top: 12px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2 style="margin:0 0 8px;">Interactive Card</h2>
+    <p style="color:#475569;margin:0;">Rendered inside the PureLight Live Preview output box.</p>
+    <button onclick="increment()">Clicks: <span id="count">0</span></button>
+  </div>
+  <script>
+    let n = 0;
+    function increment() {
+      n++;
+      document.getElementById('count').textContent = n;
+      console.log('Button clicked:', n);
+    }
+  <\/script>
+</body>
+</html>`
+      },
+      "html-canvas": {
+        lang: "html",
+        code: `<!DOCTYPE html>
+<html>
+<body style="font-family:sans-serif;padding:24px;background:#fff;color:#0f172a;">
+  <h2>SVG Geometric Composition</h2>
+  <svg width="280" height="160" viewBox="0 0 280 160" style="border:1px solid #e2e8f0;border-radius:8px;">
+    <rect x="20" y="25" width="90" height="90" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <circle cx="155" cy="80" r="45" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+    <polygon points="215,125 255,35 270,125" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  </svg>
+  <p style="color:#64748b;font-size:14px;">Scalable vector graphics compiled cleanly in HTML5.</p>
+</body>
+</html>`
+      },
+      "js-algo": {
+        lang: "javascript",
+        code: `// JavaScript Compiler & Runner Demo
+function fibonacci(n) {
+  const seq = [0, 1];
+  for (let i = 2; i < n; i++) {
+    seq.push(seq[i - 1] + seq[i - 2]);
+  }
+  return seq.slice(0, n);
+}
+
+const numbers = fibonacci(10);
+const total = numbers.reduce((acc, val) => acc + val, 0);
+
+console.log("Fibonacci(10):", numbers.join(", "));
+console.log("Sum:", total);
+console.log("Average:", (total / numbers.length).toFixed(2));`
+      },
+      "ts-compiled": {
+        lang: "typescript",
+        code: `// TypeScript-Lite Compiler Demo
+// Types are checked/stripped and compiled into ES6 JavaScript
+
+interface Task {
+  id: number;
+  title: string;
+  done: boolean;
+}
+
+function formatTask(id: number, title: string, done: boolean): string {
+  const status: string = done ? "[DONE]" : "[TODO]";
+  return status + " #" + id + " - " + title;
+}
+
+const projectName: string = "PureLight IDE";
+const version: number = 1.0;
+
+console.log("Project:", projectName, "v" + version);
+console.log(formatTask(1, "Build White-Theme Editor", true));
+console.log(formatTask(2, "Compile TypeScript-Lite to JS", true));`
+      },
+      "css-grid": {
+        lang: "css",
+        code: `/* CSS3 Demo (Auto-wrapped in an HTML preview card) */
+.demo-container {
+  font-family: system-ui, sans-serif;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 20px;
+}
+
+.demo-box {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 18px;
+  text-align: center;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.demo-box:first-child {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #1d4ed8;
+}`
+      },
+      "md-docs": {
+        lang: "markdown",
+        code: `# PureLight Documentation
+Write **Markdown** directly in the editor and compile it into semantic **HTML5**.
+
+## Core Capabilities
+1. White-background distraction-free editor
+2. Built-in **HTML Converter** for Markdown, CSV, and Text
+3. Instant **Compiler** & Output Box
+
+> Tip: Switch to the **Compiled Output** tab to inspect the generated HTML markup!
+
+\`\`\`js
+console.log("Markdown compiled to HTML!");
+\`\`\``
+      }
+    };
+
+    // ==============================
+    // DOM References
+    // ==============================
+    const codeEditor = document.getElementById("codeEditor");
+    const lineNumbers = document.getElementById("lineNumbers");
+    const langSelect = document.getElementById("langSelect");
+    const exampleSelect = document.getElementById("exampleSelect");
+    const editorFileLabel = document.getElementById("editorFileLabel");
+    const cursorStats = document.getElementById("cursorStats");
+    const charStats = document.getElementById("charStats");
+    const previewFrame = document.getElementById("previewFrame");
+    const consoleOutput = document.getElementById("consoleOutput");
+    const compiledOutput = document.getElementById("compiledOutput");
+    const compileBadge = document.getElementById("compileBadge");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+
+    const converterPanel = document.getElementById("converterPanel");
+    const toggleConverterBtn = document.getElementById("toggleConverterBtn");
+    const converterMode = document.getElementById("converterMode");
+    const converterInput = document.getElementById("converterInput");
+    const converterOutput = document.getElementById("converterOutput");
+
+    // ==============================
+    // Utilities
+    // ==============================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateLineNumbers() {
+      const lines = codeEditor.value.split("\n").length;
+      let nums = "";
+      for (let i = 1; i <= lines; i++) {
+        nums += i + "\n";
+      }
+      lineNumbers.textContent = nums;
+      charStats.textContent = `${codeEditor.value.length} chars | ${lines} line${lines === 1 ? "" : "s"}`;
+    }
+
+    function updateCursorStats() {
+      const pos = codeEditor.selectionStart;
+      const untilCursor = codeEditor.value.slice(0, pos).split("\n");
+      const ln = untilCursor.length;
+      const col = untilCursor[ln - 1].length + 1;
+      cursorStats.textContent = `Ln ${ln}, Col ${col}`;
+    }
+
+    function updateFileLabel() {
+      const extMap = {
+        html: "index.html",
+        javascript: "main.js",
+        typescript: "app.ts",
+        css: "styles.css",
+        markdown: "README.md"
+      };
+      editorFileLabel.textContent = extMap[langSelect.value] || "file.txt";
+    }
+
+    function clearConsole() {
+      consoleOutput.innerHTML = "";
+    }
+
+    function addLog(message, type = "info") {
+      const div = document.createElement("div");
+      div.className = `log-entry ${type}`;
+      div.textContent = message;
+      consoleOutput.appendChild(div);
+    }
+
+    function switchOutputTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".output-view").forEach(view => {
+        view.classList.toggle("active", view.id === `tab-${tabName}`);
+      });
+    }
+
+    // ==============================
+    // Converter to HTML Engine
+    // ==============================
+    function markdownToHtml(md) {
+      const lines = md.replace(/\r\n/g, "\n").split("\n");
+      let html = [];
+      let inList = false;
+      let inCode = false;
+      let codeBuffer = [];
+
+      const inlineFormat = (txt) => {
+        let s = escapeHtml(txt);
+        s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+        s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+        s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+        return s;
+      };
+
+      for (const line of lines) {
+        if (line.trim().startsWith("```")) {
+          if (!inCode) {
+            if (inList) { html.push("</ul>"); inList = false; }
+            inCode = true;
+            codeBuffer = [];
+          } else {
+            html.push(`<pre><code>${escapeHtml(codeBuffer.join("\n"))}</code></pre>`);
+            inCode = false;
+          }
+          continue;
+        }
+        if (inCode) {
+          codeBuffer.push(line);
+          continue;
+        }
+
+        const trimmed = line.trim();
+        if (!trimmed) {
+          if (inList) { html.push("</ul>"); inList = false; }
+          continue;
+        }
+
+        if (/^#{1,6}\s+/.test(trimmed)) {
+          if (inList) { html.push("</ul>"); inList = false; }
+          const level = trimmed.match(/^#+/)[0].length;
+          const content = trimmed.replace(/^#+\s+/, "");
+          html.push(`<h${level}>${inlineFormat(content)}</h${level}>`);
+        } else if (/^>\s+/.test(trimmed)) {
+          if (inList) { html.push("</ul>"); inList = false; }
+          html.push(`<blockquote>${inlineFormat(trimmed.replace(/^>\s+/, ""))}</blockquote>`);
+        } else if (/^[-*]\s+/.test(trimmed) || /^\d+\.\s+/.test(trimmed)) {
+          if (!inList) { html.push("<ul>"); inList = true; }
+          const item = trimmed.replace(/^([-*]|\d+\.)\s+/, "");
+          html.push(`  <li>${inlineFormat(item)}</li>`);
+        } else {
+          if (inList) { html.push("</ul>"); inList = false; }
+          html.push(`<p>${inlineFormat(trimmed)}</p>`);
+        }
+      }
+
+      if (inList) html.push("</ul>");
+      if (inCode) html.push(`<pre><code>${escapeHtml(codeBuffer.join("\n"))}</code></pre>`);
+      return html.join("\n");
+    }
+
+    function csvToHtmlTable(csv) {
+      const rows = csv.trim().split(/\r?\n/).filter(Boolean);
+      if (!rows.length) return "<table></table>";
+      const parseRow = (row) => row.split(",").map(c => c.trim());
+      const headers = parseRow(rows[0]);
+      let out = `<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;font-family:sans-serif;">\n  <thead>\n    <tr>\n`;
+      headers.forEach(h => { out += `      <th>${escapeHtml(h)}</th>\n`; });
+      out += `    </tr>\n  </thead>\n  <tbody>\n`;
+      for (let i = 1; i < rows.length; i++) {
+        out += `    <tr>\n`;
+        parseRow(rows[i]).forEach(cell => {
+          out += `      <td>${escapeHtml(cell)}</td>\n`;
+        });
+        out += `    </tr>\n`;
+      }
+      out += `  </tbody>\n</table>`;
+      return out;
+    }
+
+    function textToHtml(txt) {
+      return txt
+        .trim()
+        .split(/\n{2,}/)
+        .map(p => `<p>${escapeHtml(p).replace(/\n/g, "<br>\n")}</p>`)
+        .join("\n");
+    }
+
+    function codeToHtmlSnippet(code) {
+      return `<pre style="background:#f8fafc;border:1px solid #e2e8f0;padding:14px;border-radius:8px;font-family:monospace;overflow:auto;"><code>${escapeHtml(code)}</code></pre>`;
+    }
+
+    function runHtmlConverter() {
+      const src = converterInput.value;
+      const mode = converterMode.value;
+      let result = "";
+      if (mode === "markdown") result = markdownToHtml(src);
+      else if (mode === "csv") result = csvToHtmlTable(src);
+      else if (mode === "text") result = textToHtml(src);
+      else if (mode === "code") result = codeToHtmlSnippet(src);
+      converterOutput.value = result;
+    }
+
+    // ==============================
+    // Built-in Compiler & Runner
+    // ==============================
+    function compileTypeScriptLite(tsCode) {
+      // Remove interface blocks
+      let js = tsCode.replace(/interface\s+\w+\s*\{[\s\S]*?\}/g, "");
+      // Remove function return type annotations: ): string { -> ) {
+      js = js.replace(/\)\s*:\s*[A-Za-z0-9_<>\[\]|]+\s*\{/g, ") {");
+      // Remove parameter type annotations: (a: number, b: string) -> (a, b)
+      js = js.replace(/([,(]\s*\w+)\s*:\s*[A-Za-z0-9_<>\[\]|]+/g, "$1");
+      // Remove variable type annotations: const x: string = -> const x =
+      js = js.replace(/\b(const|let|var)\s+(\w+)\s*:\s*[A-Za-z0-9_<>\[\]|]+\s*=/g, "$1 $2 =");
+      // Token count diagnostic
+      const tokens = tsCode.match(/[A-Za-z_]\w*|\d+(\.\d+)?|"[^"]*"|'[^']*'|[^\s]/g) || [];
+      return { js: js.trim(), tokenCount: tokens.length };
+    }
+
+    function validateHtmlTags(html) {
+      const voidTags = new Set(["area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr","!doctype"]);
+      const tagRegex = /<\/?([a-zA-Z][a-zA-Z0-9-]*)\b[^>]*>/g;
+      const stack = [];
+      let match;
+      while ((match = tagRegex.exec(html)) !== null) {
+        const full = match[0];
+        const tag = match[1].toLowerCase();
+        if (voidTags.has(tag) || full.endsWith("/>")) continue;
+        if (full.startsWith("</")) {
+          if (stack.length && stack[stack.length - 1] === tag) {
+            stack.pop();
+          } else {
+            return `Warning: Unexpected closing tag </${tag}>`;
+          }
+        } else {
+          stack.push(tag);
+        }
+      }
+      if (stack.length) {
+        return `Warning: Unclosed tag(s): ${stack.map(t => `<${t}>`).join(", ")}`;
+      }
+      return null;
+    }
+
+    function setCompileStatus(ok, text) {
+      compileBadge.textContent = text;
+      compileBadge.style.color = ok ? "var(--success)" : "var(--error)";
+      statusDot.style.background = ok ? "var(--success)" : "var(--error)";
+      statusText.textContent = ok ? `Compiled Successfully (${text})` : `Compilation Error (${text})`;
+    }
+
+    function compileAndRun() {
+      const lang = langSelect.value;
+      const code = codeEditor.value;
+      const t0 = performance.now();
+      clearConsole();
+
+      try {
+        if (lang === "html") {
+          const warning = validateHtmlTags(code);
+          if (warning) addLog(warning, "warn");
+
+          // Inject console bridge into sandboxed HTML
+          const bridge = `<script>
+            (function(){
+              const send = (type, args) => parent.postMessage({ source: 'purelight-preview', type, text: args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ') }, '*');
+              console.log = (...a) => send('info', a);
+              console.warn = (...a) => send('warn', a);
+              console.error = (...a) => send('error', a);
+              window.onerror = (msg, url, ln) => send('error', [msg + ' (Line ' + ln + ')']);
+            })();
+          <\/script>`;
+
+          const compiledHtml = code.includes("<head>")
+            ? code.replace("<head>", "<head>" + bridge)
+            : bridge + code;
+
+          previewFrame.srcdoc = compiledHtml;
+          compiledOutput.textContent = code;
+          const ms = (performance.now() - t0).toFixed(2);
+          addLog(`HTML5 parsed & rendered in ${ms} ms`, "success");
+          setCompileStatus(true, `HTML Ready • ${ms}ms`);
+          switchOutputTab("preview");
+        }
+        else if (lang === "javascript" || lang === "typescript") {
+          let jsCode = code;
+          if (lang === "typescript") {
+            const res = compileTypeScriptLite(code);
+            jsCode = res.js;
+            addLog(`TypeScript-Lite Lexer: ${res.tokenCount} tokens parsed & stripped.`, "info");
+          }
+
+          // Syntax check via Function compiler
+          new Function(jsCode);
+          compiledOutput.textContent = jsCode;
+
+          const logs = [];
+          const customConsole = {
+            log: (...a) => logs.push({ type: "info", msg: a.map(v => typeof v === "object" ? JSON.stringify(v, null, 2) : String(v)).join(" ") }),
+            warn: (...a) => logs.push({ type: "warn", msg: a.join(" ") }),
+            error: (...a) => logs.push({ type: "error", msg: a.join(" ") })
+          };
+
+          const fn = new Function("console", jsCode);
+          fn(customConsole);
+
+          logs.forEach(item => addLog(item.msg, item.type));
+          if (!logs.length) addLog("(Program executed with no console output)", "info");
+
+          const ms = (performance.now() - t0).toFixed(2);
+          addLog(`Compiled & executed in ${ms} ms`, "success");
+
+          // Render clean console summary inside Preview too
+          const previewHtml = `<!DOCTYPE html><html><body style="font-family:monospace;padding:18px;background:#fff;color:#0f172a;">
+            <h3 style="font-family:sans-serif;margin-top:0;">Execution Output</h3>
+            ${logs.map(l => `<div style="padding:8px 10px;margin:6px 0;background:#f8fafc;border-left:3px solid #2563eb;white-space:pre-wrap;">${escapeHtml(l.msg)}</div>`).join("") || "<p style='color:#64748b;'>No output.</p>"}
+          </body></html>`;
+          previewFrame.srcdoc = previewHtml;
+
+          setCompileStatus(true, `${lang.toUpperCase()} • ${ms}ms`);
+          switchOutputTab("console");
+        }
+        else if (lang === "css") {
+          const wrappedHtml = `<!DOCTYPE html>
+<html>
+<head><style>${code}</style></head>
+<body style="background:#ffffff;margin:0;padding:16px;">
+  <div class="demo-container">
+    <div class="demo-box">Box 1 (Primary)</div>
+    <div class="demo-box">Box 2 (Card)</div>
+    <div class="demo-box">Box 3 (Card)</div>
+  </div>
+</body>
+</html>`;
+          previewFrame.srcdoc = wrappedHtml;
+          compiledOutput.textContent = wrappedHtml;
+          const ms = (performance.now() - t0).toFixed(2);
+          addLog(`CSS compiled into HTML preview in ${ms} ms`, "success");
+          setCompileStatus(true, `CSS3 • ${ms}ms`);
+          switchOutputTab("preview");
+        }
+        else if (lang === "markdown") {
+          const bodyHtml = markdownToHtml(code);
+          const fullHtml = `<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: system-ui, sans-serif; line-height: 1.65; color: #0f172a; background: #fff; padding: 24px; max-width: 760px; margin: auto; }
+    code { background: #f1f5f9; padding: 2px 5px; border-radius: 4px; font-family: monospace; }
+    pre { background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px; border-radius: 8px; overflow: auto; }
+    blockquote { border-left: 3px solid #2563eb; margin: 12px 0; padding: 4px 12px; color: #475569; background: #eff6ff; }
+  </style>
+</head>
+<body>\n${bodyHtml}\n</body>
+</html>`;
+          previewFrame.srcdoc = fullHtml;
+          compiledOutput.textContent = fullHtml;
+          const ms = (performance.now() - t0).toFixed(2);
+          addLog(`Markdown compiled to HTML5 in ${ms} ms`, "success");
+          setCompileStatus(true, `MD→HTML • ${ms}ms`);
+          switchOutputTab("preview");
+        }
+      } catch (err) {
+        addLog(`Compile/Runtime Error: ${err.message}`, "error");
+        setCompileStatus(false, "Error");
+        switchOutputTab("console");
+      }
+    }
+
+    // ==============================
+    // Event Listeners
+    // ==============================
+    window.addEventListener("message", (e) => {
+      if (e.data && e.data.source === "purelight-preview") {
+        addLog(e.data.text, e.data.type || "info");
+      }
+    });
+
+    codeEditor.addEventListener("input", () => {
+      updateLineNumbers();
+      updateCursorStats();
+    });
+
+    codeEditor.addEventListener("scroll", () => {
+      lineNumbers.scrollTop = codeEditor.scrollTop;
+    });
+
+    codeEditor.addEventListener("click", updateCursorStats);
+    codeEditor.addEventListener("keyup", updateCursorStats);
+
+    // Tab indentation support inside editor
+    codeEditor.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const start = codeEditor.selectionStart;
+        const end = codeEditor.selectionEnd;
+        codeEditor.value = codeEditor.value.substring(0, start) + "  " + codeEditor.value.substring(end);
+        codeEditor.selectionStart = codeEditor.selectionEnd = start + 2;
+        updateLineNumbers();
+        updateCursorStats();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        compileAndRun();
+      }
+    });
+
+    langSelect.addEventListener("change", updateFileLabel);
+
+    exampleSelect.addEventListener("change", () => {
+      const key = exampleSelect.value;
+      if (!key || !EXAMPLES[key]) return;
+      langSelect.value = EXAMPLES[key].lang;
+      codeEditor.value = EXAMPLES[key].code;
+      updateFileLabel();
+      updateLineNumbers();
+      updateCursorStats();
+      compileAndRun();
+      exampleSelect.value = "";
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchOutputTab(btn.dataset.tab));
+    });
+
+    document.getElementById("runBtn").addEventListener("click", compileAndRun);
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      codeEditor.value = "";
+      clearConsole();
+      previewFrame.srcdoc = "";
+      compiledOutput.textContent = "";
+      updateLineNumbers();
+      updateCursorStats();
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const blob = new Blob([codeEditor.value], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = editorFileLabel.textContent;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // HTML Converter Controls
+    toggleConverterBtn.addEventListener("click", () => {
+      const isOpen = converterPanel.classList.toggle("open");
+      toggleConverterBtn.classList.toggle("active-toggle", isOpen);
+      if (isOpen) runHtmlConverter();
+    });
+
+    document.getElementById("closeConverterBtn").addEventListener("click", () => {
+      converterPanel.classList.remove("open");
+      toggleConverterBtn.classList.remove("active-toggle");
+    });
+
+    document.getElementById("convertNowBtn").addEventListener("click", runHtmlConverter);
+    converterMode.addEventListener("change", runHtmlConverter);
+    converterInput.addEventListener("input", runHtmlConverter);
+
+    document.getElementById("loadConvertedBtn").addEventListener("click", () => {
+      runHtmlConverter();
+      langSelect.value = "html";
+      codeEditor.value = `<!DOCTYPE html>\n<html lang="en">\n<body style="font-family:sans-serif;padding:24px;background:#fff;color:#0f172a;">\n${converterOutput.value}\n</body>\n</html>`;
+      updateFileLabel();
+      updateLineNumbers();
+      compileAndRun();
+    });
+
+    document.getElementById("copyHtmlBtn").addEventListener("click", async () => {
+      runHtmlConverter();
+      try {
+        await navigator.clipboard.writeText(converterOutput.value);
+        statusText.textContent = "Converted HTML copied to clipboard!";
+      } catch {
+        converterOutput.select();
+        document.execCommand("copy");
+      }
+    });
+
+    // Initialize with default HTML example
+    codeEditor.value = EXAMPLES["html-card"].code;
+    updateFileLabel();
+    updateLineNumbers();
+    updateCursorStats();
+    compileAndRun();
+  </script>
+</body>
+</html>
