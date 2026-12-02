@@ -1,2 +1,1 @@
-# cs.compilers
-csharp compilers to asm
+# help compilers to asm
